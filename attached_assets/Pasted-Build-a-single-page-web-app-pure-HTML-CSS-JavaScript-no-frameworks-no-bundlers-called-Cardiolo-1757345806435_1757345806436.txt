@@ -1,0 +1,337 @@
+Build a single-page web app (pure HTML/CSS/JavaScript, no frameworks, no bundlers) called
+“Cardiology Referral Triage Lookup (POC)”.
+
+GOAL
+- Input: a diagnosis string (may include typos, synonyms, abbreviations).
+- Output: one of these categories, based on local dictionaries:
+  1) "Structural"
+  2) "IC" (Interventional Cardiology)
+  3) "NI or IC" (Non-Invasive or Interventional Cardiology)
+  4) "Heart Failure"
+  5) "EP - AFib"
+  6) "EP"
+  7) "Unclear" (no reliable match)
+- This is a static POC: no external APIs, no PHI, no EHR integration.
+
+TOP BANNER (always visible)
+- Text: “POC Demo — No patient data, no EHR connection.”
+
+SUBTITLE (under main title)
+- Text: “Type a diagnosis; get the recommended clinic. Designed to improve referral accuracy.”
+
+DATA
+Create six arrays at the top of the JS file (easy to maintain). Seed them with the following
+items (dedupe at runtime if needed). Keep strings exactly as listed so fuzzy/substring logic is meaningful.
+
+const structural = [
+  "aortic regurgitation due to bicuspid aortic valve",
+  "calcification of mitral valve",
+  "endocarditis of mitral valve",
+  "family history of mitral valve disorder",
+  "h/o mitral valve repair",
+  "h/o mitral valve replacement with mechanical valve",
+  "history of mitral valve prolapse",
+  "aortic regurgitation",
+  "mitral regurgitation",
+  "mitral valve disease",
+  "mitral valve disorder",
+  "mitral valve insufficiency, etiology",
+  "mitral valve prolapse",
+  "mitral valve regurgitation",
+  "mitral valve stenosis, etiology",
+  "mitral valve stenosis",
+  "s/p mitral valve repair",
+  "s/p transcatheter mitral valve replacement",
+  "mitral regurgitation by prior echocardiogram",
+  "status post mitral valve repair",
+  "status post mitral valve replacement",
+  "to mitral regurgitation"
+];
+
+const ic = [
+  "abnormal stress test",
+  "abnormal finding on cardiovascular stress test",
+  "abnormal stress electrocardiogram",
+  "acute chest pain",
+  "atypical chest pain",
+  "chest pain",
+  "chest pain at rest",
+  "chest pain, atypical",
+  "chest pain, type",
+  "chronic chest pain",
+  "left-sided chest pain",
+  "positive cardiac stress test",
+  "right-sided chest pain",
+  "squeezing chest pain",
+  "substernal chest pain"
+];
+
+const niOrIc = [
+  "3+ pitting edema",
+  "abnormal ekg",
+  "acute ischemic stroke",
+  "acute pericardial effusion",
+  "atrial fibrillation",
+  "aortic ejection murmur",
+  "aortic heart murmur",
+  "atrial tachycardia",
+  "atrioventricular nodal re-entry tachycardia",
+  "bilateral edema of lower extremity",
+  "bilateral leg edema",
+  "bilateral lower extremity edema",
+  "bradycardia",
+  "cardiac ischemia",
+  "cardiac murmur",
+  "cardiac murmur, previously undiagnosed",
+  "chronic atrial fibrillation",
+  "controlled type 1 diabetes mellitus with both eyes affected by proliferative retinopathy without macular edema",
+  "diastolic dysfunction",
+  "diastolic dysfunction, left ventricle",
+  "diastolic murmur",
+  "echocardiography shows left ventricular diastolic dysfunction",
+  "edema of both legs",
+  "edema, type",
+  "encounter for pre-operative cardiovascular clearance",
+  "family history of ischemic heart disease",
+  "family history of ischemic heart disease and other diseases of the circulatory system",
+  "frequent pvcs",
+  "grade i diastolic dysfunction",
+  "grade ii diastolic dysfunction",
+  "heart murmur",
+  "heart murmur previously undiagnosed",
+  "heart palpitations",
+  "history of atrial fibrillation",
+  "history of cardiac murmur",
+  "history of coronary artery stent placement",
+  "history of palpitations",
+  "history of tia",
+  "history of tia and stroke",
+  "history of ventricular tachycardia",
+  "inappropriate sinus tachycardia",
+  "intermittent palpitations",
+  "left leg swelling",
+  "left ventricular diastolic dysfunction, nyha class 3",
+  "leg edema",
+  "leg edema, right",
+  "leg swelling",
+  "localized edema",
+  "longstanding persistent atrial fibrillation",
+  "lower extremity edema",
+  "lymphedema of both lower extremities",
+  "murmur",
+  "murmur, cardiac",
+  "myocardial ischemia",
+  "new onset atrial fibrillation",
+  "nonsustained ventricular tachycardia",
+  "non-sustained ventricular tachycardia",
+  "other persistent atrial fibrillation",
+  "other ventricular tachycardia",
+  "paf",
+  "palpitation",
+  "palpitations",
+  "paroxysmal atrial fibrillation",
+  "paroxysmal atrial fibrillation with rapid ventricular response",
+  "paroxysmal ventricular tachycardia",
+  "pedal edema",
+  "pericardial effusion",
+  "peripheral edema",
+  "permanent atrial fibrillation",
+  "persistent atrial fibrillation",
+  "persistent atrial fibrillation with rapid ventricular response",
+  "persistent cough",
+  "pleural effusion",
+  "pleural effusion, left",
+  "premature ventricular contractions",
+  "preop cardiovascular exam",
+  "pre-op evaluation",
+  "preop examination",
+  "preop testing",
+  "preoperative cardiovascular examination",
+  "pre-operative cardiovascular examination",
+  "preoperative clearance",
+  "pre-operative clearance",
+  "presence of stent in lad coronary artery",
+  "pvc",
+  "pvc's",
+  "right leg swelling",
+  "s/p coronary artery stent placement",
+  "s/p insertion of non-drug eluting coronary artery stent",
+  "s/p vsd repair",
+  "sinus bradycardia",
+  "sinus tachycardia",
+  "symptomatic bradycardia",
+  "systolic ejection murmur",
+  "systolic murmur",
+  "tachycardia",
+  "tia",
+  "type 1 diabetes mellitus with nonproliferative retinopathy of right eye without macular edema",
+  "type 2 diabetes mellitus with both eyes affected by nonproliferative retinopathy without macular edema, without long-term current use of insulin",
+  "undiagnosed cardiac murmurs",
+  "vt"
+];
+
+const heartFailure = [
+  "acute heart failure type",
+  "chronic heart failure",
+  "acute heart failure",
+  "benign hypertensive heart disease without heart failure",
+  "chronic heart failure type",
+  "chronic heart failure with mildly reduced ejection fraction",
+  "congestive heart failure, hf chronicity, heart failure type",
+  "heart failure with improved ejection fraction",
+  "heart failure with mid-range ejection fraction",
+  "heart failure with mildly reduced ejection fraction",
+  "heart failure,",
+  "high output congestive heart failure",
+  "hypertensive cardiomegaly with heart failure",
+  "hypertensive heart and kidney disease with chronic heart failure and stage 3b chronic kidney disease",
+  "hypertensive heart and kidney disease with chronic heart failure and stage 3a chronic kidney disease",
+  "hypertensive heart and renal disease with heart failure",
+  "hypertensive heart disease with chronic heart failure",
+  "hypertensive heart disease with heart failure",
+  "hypertensive heart disease without heart failure",
+  "lvh due to hypertensive disease, without heart failure",
+  "new onset of congestive heart failure",
+  "other heart failure",
+  "symptom of congestive heart failure",
+  "systolic congestive heart failure, hf chronicity",
+  "diastolic heart failure",
+  "systolic heart failure"
+];
+
+const epAfib = [
+  "atrial flutter, type",
+  "new onset atrial flutter",
+  "paroxysmal atrial flutter",
+  "s/p ablation of atrial fibrillation",
+  "status post ablation of atrial fibrillation",
+  "typical atrial flutter"
+];
+
+const ep = [
+  "biventricular cardiac pacemaker in situ",
+  "biventricular icd in place",
+  "cardiac pacemaker in situ",
+  "cardiomyopathy, nonischemic",
+  "cardiomyopathy,",
+  "cardiomyopathy, type",
+  "dilated cardiomyopathy",
+  "family history of cardiomyopathy",
+  "family history of hypertrophic cardiomyopathy",
+  "h/o paroxysmal supraventricular tachycardia",
+  "history of cardiac radiofrequency ablation",
+  "history of cardiomyopathy",
+  "history of paroxysmal supraventricular tachycardia",
+  "hypertrophic cardiomyopathy",
+  "hypertrophic obstructive cardiomyopathy",
+  "icd in place",
+  "icd , single, in situ",
+  "ischemic cardiomyopathy",
+  "ischemic dilated cardiomyopathy",
+  "mobitz i atrioventricular block",
+  "mobitz type 2 second degree av block",
+  "nonischemic cardiomyopathy",
+  "non-ischemic cardiomyopathy",
+  "nonischemic dilated cardiomyopathy",
+  "normally functioning cardiac pacemaker present",
+  "other cardiomyopathy",
+  "pacemaker",
+  "paroxysmal supraventricular tachycardia",
+  "peripartum cardiomyopathy",
+  "presence of amulet left atrial appendage closure device",
+  "presence of watchman left atrial appendage closure device",
+  "primary cardiomyopathy",
+  "psvt",
+  "s/p ablation of ventricular arrhythmia",
+  "s/p catheter ablation of slow pathway",
+  "s/p icd procedure",
+  "sss",
+  "supraventricular tachycardia",
+  "svt",
+  "takotsubo cardiomyopathy",
+  "wolff-parkinson-white syndrome"
+];
+
+MATCHING RULES
+- Normalize both input and dictionary terms:
+  lowercase → trim spaces → remove punctuation (commas, slashes, apostrophes) → collapse multiple spaces.
+- Expand common synonyms/abbreviations BEFORE matching:
+  "af" or "afib" -> "atrial fibrillation"
+  "flutter" -> "atrial flutter"
+  "svt" -> "supraventricular tachycardia"
+  "psvt" -> "paroxysmal supraventricular tachycardia"
+  "h/o" -> "history of"
+  "s/p" -> "status post"
+  unify "nonischemic" and "non-ischemic"
+  "icd" -> "implantable cardioverter-defibrillator"
+  "lad" -> "left anterior descending"
+  "preop" or "pre-op" -> "preoperative"
+  "pvc" or "pvcs" -> "premature ventricular contractions"
+  "vt" -> "ventricular tachycardia"
+  "tia" -> "transient ischemic attack"
+- Two-pass matching per category list:
+  (A) substring/contains match
+  (B) if none, fuzzy match via a small JS Levenshtein implementation (no external libs).
+     Consider a match if distance <= 2 for the whole string OR most tokens match within distance <= 1 each.
+- Generic helper words like "ablation", "status post", "history of" must NOT classify by themselves.
+
+CLASSIFICATION PRIORITY
+- If multiple categories match, apply this priority (more specific first):
+  1) "EP - AFib"
+  2) "EP"
+  3) "Structural"
+  4) "Heart Failure"
+  5) "IC"
+  6) "NI or IC"
+- If nothing matches → "Unclear".
+- Return up to top 3 matched terms with their category and a score (substring > fuzzy; lower Levenshtein distance = better).
+
+UI/UX
+- Single page; responsive (desktop first, works on mobile).
+- A large input box with label and placeholder: “Enter diagnosis keyword…”
+- Primary button “Check”; also submit on Enter.
+- Empty input guard: show a small inline warning “Please enter a diagnosis.”
+- Result card below input:
+  - Big badge with the final category.
+  - “Matched term(s): …” list (top 3), each shows [category] and a small score indicator.
+  - Short note line, e.g., “This category indicates the recommended clinic for referral.”
+  - Highlight matched keyword(s) in the displayed terms.
+- Collapsibles (HTML <details>):
+  1) “Matching rules & synonyms” — show normalization and synonym-expansion rules.
+  2) “Manual Lookup” — show all lists with counts:
+     - “Structural (count: N)”: list all structural items
+     - “IC (count: …)”: list all IC items
+     - “NI or IC (count: …)”: list all NI/IC items
+     - “Heart Failure (count: …)”: list all HF items
+     - “EP - AFib (count: …)”: list all EP-AFib items
+     - “EP (count: …)”: list all EP items
+     Optionally filter/highlight rows based on current input text (do not affect classification).
+
+ENGINEERING
+- Three small files (index.html, styles.css, app.js) OR a single HTML with embedded CSS/JS.
+- Implement helper functions: normalize(), expandSynonyms(), levenshtein(a,b), containsAny(haystack, list),
+  matchList(input, listName), classify(input).
+- No external libraries; no network calls.
+- Keyboard accessible (Enter submits); focus states visible.
+
+TEST BUTTONS (auto-fill input)
+Provide a small “Try examples” row:
+- "mitral regurgitation" → Structural
+- "calcification of mitral valve" → Structural
+- "chest pain at rest" → IC
+- "paroxysmal atrial fibrillation" → NI or IC
+- "presence of watchman left atrial appendage closure device" → EP
+- "new onset atrial flutter" → EP - AFib
+- "non-ischemic cardiomyopathy" → EP
+- "preop cardiovascular exam" → NI or IC
+- "svt" → EP
+- "unknown text" → Unclear
+
+OUTPUT
+Deliver a working app with:
+- Correct category classification with the stated priority,
+- Substring + fuzzy matching with synonym expansion,
+- Result card with matched terms and short note,
+- Collapsible “Matching rules & synonyms” and “Manual Lookup” (with counts),
+- Header banner: “POC Demo — No patient data, no EHR connection.”
+- Clean, commented JS and easily editable data arrays.

@@ -1,0 +1,65 @@
+Please update the current single-page app with the following MUST changes and improvements while keeping the existing structure (pure HTML/CSS/JS, no external libs):
+
+MUST #1 — AFib gating and negative rule
+- AFIB_WHITELIST = ["atrial fibrillation","atrial flutter","watchman","left atrial appendage closure device","amulet"].
+- GENERIC_WORDS = ["ablation","s/p","status post","history of","h/o"] must NEVER trigger EP-AFib by themselves.
+- NEGATIVE_RULE: if input contains "ventricular" and any of ["ablation","s/p","status post"], force category = "EP" (non-AFib).
+- Classification flow after normalization & synonym expansion:
+  1) If NEGATIVE_RULE -> "EP" (return).
+  2) If any AFIB_WHITELIST phrase is present AND an epAfib term matches (substring first, else Levenshtein <= 2), then -> "EP - AFib".
+  3) Else if any ep term matches -> "EP".
+  4) Else evaluate Structural, Heart Failure, IC, NI or IC with the same substring→fuzzy sequence.
+  5) If multiple categories match, apply fixed priority: EP-AFib > EP > Structural > Heart Failure > IC > NI or IC. Else -> "Unclear".
+
+MUST #2 — Subtitle text
+- Under the main title, set subtitle to:
+  "Type a diagnosis; get the recommended clinic. Designed to improve referral accuracy."
+
+MUST #3 — Manual Lookup (counts)
+- Keep the existing collapsible Manual Lookup panel and render:
+  - "Structural (count: N)" then list items
+  - "IC (count: ...)"
+  - "NI or IC (count: ...)"
+  - "Heart Failure (count: ...)"
+  - "EP - AFib (count: ...)"
+  - "EP (count: ...)"
+- The counts must reflect the actual array lengths after deduplication.
+
+SHOULD #4 — Data deduplication & normalization
+- Deduplicate each category array at runtime and present unique items in both matching and Manual Lookup lists.
+- Keep canonical forms as-is, but normalize for matching: lowercase, trim, remove punctuation, collapse spaces.
+
+SHOULD #5 — Synonym/abbreviation expansion (extend)
+- Before matching, expand:
+  "af"|"afib" -> "atrial fibrillation"
+  "flutter" -> "atrial flutter"
+  "svt" -> "supraventricular tachycardia"
+  "psvt" -> "paroxysmal supraventricular tachycardia"
+  "h/o" -> "history of"
+  "s/p" -> "status post"
+  unify "nonischemic" and "non-ischemic"
+  "icd" -> "implantable cardioverter-defibrillator"
+  "lad" -> "left anterior descending"
+  "preop"|"pre-op" -> "preoperative"
+  "pvc"|"pvcs" -> "premature ventricular contractions"
+  "vt" -> "ventricular tachycardia"
+  "tia" -> "transient ischemic attack"
+
+SHOULD #6 — Fuzzy threshold & explanation
+- Implement Levenshtein distance in JS (no libs). Consider a hit if whole-string distance <= 2 OR most tokens match with distance <= 1.
+- Show top 3 matches with a score (substring > fuzzy; lower distance = better).
+- In “Matching rules & synonyms” collapsible, briefly document this threshold logic.
+
+SHOULD #7 — UX messages
+- Empty input: inline warning "Please enter a diagnosis."
+- Unclear: "No confident match. Try a more specific term or open Manual Lookup."
+
+NICE — (only if time allows)
+- Highlight matched substrings in the “Matched term(s)” list.
+- Provide at least two “Try examples” per category plus one typo example.
+
+Keep the fixed priority order: EP-AFib > EP > Structural > Heart Failure > IC > NI or IC > Unclear.
+Maintain the header banner: "POC Demo — No patient data, no EHR connection."
+Ensure the app remains responsive (desktop-first, mobile friendly), Enter submits, keyboard accessible.
+
+Deliver the updated app with these changes.
