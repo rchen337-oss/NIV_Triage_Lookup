@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Non Invasive Cardiology Triage Lookup (POC)</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Top Banner -->
+    <div class="banner">
+        POC Demo — No patient data, no EHR connection.
+    </div>
+
+    <div class="container">
+        <!-- Main Title -->
+        <h1>Non Invasive Cardiology Triage Lookup (POC)</h1>
+        
+        <!-- Subtitle -->
+        <p class="subtitle">Type a diagnosis; get the recommended clinic. Designed to improve referral accuracy.</p>
+
+        <!-- Input Section -->
+        <div class="input-section">
+            <label for="diagnosis-input" class="input-label">Enter diagnosis keyword...</label>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="diagnosis-input" 
+                    class="diagnosis-input" 
+                    placeholder="Enter diagnosis keyword..."
+                    autocomplete="off"
+                >
+                <button type="button" id="check-btn" class="check-btn">Check</button>
+            </div>
+            <div id="input-warning" class="input-warning hidden">Please enter a diagnosis.</div>
+        </div>
+
+        <!-- Test Examples -->
+        <div class="test-examples">
+            <h3>Try examples:</h3>
+            <div class="example-buttons">
+                <button class="example-btn" data-example="mitral regurgitation">mitral regurgitation</button>
+                <button class="example-btn" data-example="calcification of mitral valve">calcification of mitral valve</button>
+                <button class="example-btn" data-example="chest pain at rest">chest pain at rest</button>
+                <button class="example-btn" data-example="paroxysmal atrial fibrillation">paroxysmal atrial fibrillation</button>
+                <button class="example-btn" data-example="presence of watchman left atrial appendage closure device">watchman device</button>
+                <button class="example-btn" data-example="new onset atrial flutter">new onset atrial flutter</button>
+                <button class="example-btn" data-example="non-ischemic cardiomyopathy">non-ischemic cardiomyopathy</button>
+                <button class="example-btn" data-example="preop cardiovascular exam">preop cardiovascular exam</button>
+                <button class="example-btn" data-example="svt">svt</button>
+                <button class="example-btn" data-example="s/p ablation of ventricular arrhythmia">s/p ablation ventricular</button>
+                <button class="example-btn" data-example="unknown text">unknown text</button>
+                <button class="example-btn" data-example="mitrl regurgitaton">mitrl regurgitaton (typo)</button>
+            </div>
+        </div>
+
+        <!-- Result Card -->
+        <div id="result-card" class="result-card hidden">
+            <div class="result-category">
+                <span id="category-badge" class="category-badge"></span>
+            </div>
+            <div class="result-details">
+                <div id="matched-terms" class="matched-terms"></div>
+                <div id="result-note" class="result-note"></div>
+            </div>
+        </div>
+
+        <!-- Collapsible Sections -->
+        <div class="collapsibles">
+            <!-- Matching Rules -->
+            <details class="collapsible">
+                <summary>Matching rules & synonyms</summary>
+                <div class="collapsible-content">
+                    <h4>Normalization Rules:</h4>
+                    <ul>
+                        <li>Convert to lowercase</li>
+                        <li>Trim spaces</li>
+                        <li>Remove punctuation (commas, slashes, apostrophes)</li>
+                        <li>Collapse multiple spaces</li>
+                    </ul>
+                    
+                    <h4>Synonym/Abbreviation Expansion:</h4>
+                    <ul>
+                        <li>"af" or "afib" → "atrial fibrillation"</li>
+                        <li>"flutter" → "atrial flutter"</li>
+                        <li>"svt" → "supraventricular tachycardia"</li>
+                        <li>"psvt" → "paroxysmal supraventricular tachycardia"</li>
+                        <li>"h/o" → "history of"</li>
+                        <li>"s/p" → "status post"</li>
+                        <li>"nonischemic" and "non-ischemic" are unified</li>
+                        <li>"icd" → "implantable cardioverter-defibrillator"</li>
+                        <li>"lad" → "left anterior descending"</li>
+                        <li>"preop" or "pre-op" → "preoperative"</li>
+                        <li>"pvc" or "pvcs" → "premature ventricular contractions"</li>
+                        <li>"vt" → "ventricular tachycardia"</li>
+                        <li>"tia" → "transient ischemic attack"</li>
+                    </ul>
+                    
+                    <h4>Matching Logic:</h4>
+                    <ul>
+                        <li>First try substring/contains match</li>
+                        <li>If no match, try fuzzy matching using Levenshtein distance</li>
+                        <li>Fuzzy match if distance ≤ 2 for whole string OR most tokens match with distance ≤ 1 each</li>
+                        <li>AFib classification requires AFib whitelist terms: "atrial fibrillation", "atrial flutter", "watchman", "left atrial appendage closure device", "amulet"</li>
+                        <li>Negative rule: "ventricular" + ("ablation"|"s/p"|"status post") → EP (not EP-AFib)</li>
+                        <li>Generic words alone ("ablation", "s/p", "status post", "history of", "h/o") cannot trigger EP-AFib</li>
+                    </ul>
+
+                    <h4>Priority Order:</h4>
+                    <ol>
+                        <li>EP - AFib</li>
+                        <li>EP</li>
+                        <li>Structural</li>
+                        <li>Heart Failure</li>
+                        <li>IC</li>
+                        <li>NI or IC</li>
+                        <li>Unclear (if no match)</li>
+                    </ol>
+                </div>
+            </details>
+
+            <!-- Manual Lookup -->
+            <details class="collapsible">
+                <summary>Manual Lookup</summary>
+                <div class="collapsible-content">
+                    <div id="manual-lookup-content"></div>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
